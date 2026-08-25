@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackout Mesh — Emergency Communications Prototype</title>
+  <style>
+    :root {
+      --bg-dark: #12161f;
+      --card-bg: #1c2230;
+      --accent-red: #ff4d4d;
+      --accent-blue: #38ef7d;
+      --accent-yellow: #f1c40f;
+      --accent-cyan: #00d2ff;
+      --text-main: #f0f4f8;
+      --text-sub: #94a3b8;
+      --border-color: #2e384d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Header Nav */
+    header {
+      background: #0d1117;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      color: var(--accent-red);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--accent-red);
+      color: #000;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 900;
+    }
+
+    nav {
+      display: flex;
+      gap: 10px;
+    }
+
+    nav button {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.6rem 1.2rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    nav button.active, nav button:hover {
+      background: var(--accent-cyan);
+      color: #000;
+      border-color: var(--accent-cyan);
+    }
+
+    /* App Views Container */
+    main {
+      flex: 1;
+      padding: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .view-section {
+      display: none;
+    }
+    .view-section.active {
+      display: block;
+    }
+
+    /* ---------------- CIVILIAN SOS VIEW ---------------- */
+    .sos-container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      padding: 2rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .node-selector {
+      margin-bottom: 1.5rem;
+    }
+
+    .node-selector label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--text-sub);
+    }
+
+    .node-selector select {
+      width: 100%;
+      padding: 0.75rem;
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      color: #fff;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    .sos-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .sos-btn {
+      background: #252e3f;
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.5rem 1rem;
+      color: white;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+
+    .sos-btn:hover {
+      border-color: var(--accent-red);
+      transform: translateY(-2px);
+    }
+
+    .sos-btn.selected {
+      border-color: var(--accent-red);
+      background: rgba(255, 77, 77, 0.15);
+    }
+
+    .confirm-box {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: var(--bg-dark);
+      border-radius: 8px;
+      border: 1px dashed var(--border-color);
+    }
+
+    .confirm-box h3 {
+      font-size: 1rem;
+      color: var(--accent-yellow);
+      margin-bottom: 0.5rem;
+    }
+
+    .send-btn {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 1rem;
+      background: var(--accent-red);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 77, 77, 0.4);
+    }
+
+    /* ---------------- MESH ANIMATION ---------------- */
+    .mesh-sim-container {
+      margin-top: 2rem;
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .node-pipeline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 2rem 0;
+      position: relative;
+    }
+
+    .node-step {
+      width: 70px;
+      height: 70px;
+      background: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: bold;
+      z-index: 2;
+      transition: 0.3s;
+    }
+
+    .node-step.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 15px var(--accent-cyan);
+      background: #112a3b;
+    }
+
+    .node-line {
+      position: absolute;
+      top: 35px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--border-color);
+      z-index: 1;
+    }
+
+    .packet {
+      position: absolute;
+      top: 27px;
+      left: 35px;
+      width: 20px;
+      height: 20px;
+      background: var(--accent-red);
+      border-radius: 50%;
+      z-index: 3;
+      display: none;
+      box-shadow: 0 0 10px var(--accent-red);
+    }
+
+    /* ---------------- RESCUE DASHBOARD ---------------- */
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .alert-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .alert-card {
+      background: var(--card-bg);
+      border-left: 6px solid var(--accent-red);
+      border-radius: 6px;
+      padding: 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .alert-info h4 {
+      font-size: 1.2rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .alert-info p {
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .status-NEW { background: rgba(255, 77, 77, 0.2); color: var(--accent-red); }
+    .status-ACKNOWLEDGED { background: rgba(241, 196, 15, 0.2); color: var(--accent-yellow); }
+    .status-DISPATCHED { background: rgba(0, 210, 255, 0.2); color: var(--accent-cyan); }
+    .status-RESOLVED { background: rgba(56, 239, 125, 0.2); color: var(--accent-blue); }
+
+    .action-select {
+      background: var(--bg-dark);
+      color: #fff;
+      border: 1px solid var(--border-color);
+      padding: 0.5rem;
+      border-radius: 4px;
+    }
+
+    /* ---------------- NODE MANAGER ---------------- */
+    .node-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .node-table th, .node-table td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .node-table th {
+      background: #141923;
+      color: var(--text-sub);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      BLACKOUT MESH <span class="brand-badge">EMERGENCY LAYER</span>
+    </div>
+    <nav>
+      <button class="active" onclick="switchView('civilian')">Civilian SOS</button>
+      <button onclick="switchView('dashboard')">Rescue Dashboard</button>
+      <button onclick="switchView('nodes')">Node Monitor</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. CIVILIAN SOS VIEW -->
+    <section id="civilian" class="view-section active">
+      <div class="sos-container">
+        <h2 style="margin-bottom: 1rem;">Send Emergency Request</h2>
+       
+        <div class="node-selector">
+          <label for="user-node">Nearest Connected Mesh Node:</label>
+          <select id="user-node">
+            <option value="NODE 08 — Community Shelter, Area 3">NODE 08 — Community Shelter, Area 3</option>
+            <option value="NODE 01 — Relief Camp A">NODE 01 — Relief Camp A</option>
+            <option value="NODE 05 — Medical Centre">NODE 05 — Medical Centre</option>
+          </select>
+        </div>
+
+        <div class="sos-grid">
+          <button class="sos-btn" onclick="selectEmergency('🚑 MEDICAL EMERGENCY', this)">
+            <span style="font-size: 2rem;">🚑</span> MEDICAL
+          </button>
+          <button class="sos-btn" onclick="selectEmergency('🆘 RESCUE REQUEST', this)">
+            <span style="font-size: 2rem;">🆘</span> RESCUE
+          </button>
+          <button class="sos-btn" onclick="selectEmergency('💧 FOOD & WATER', this)">
+            <span style="font-size: 2rem;">💧</span> FOOD/WATER
+          </button>
+          <button class="sos-btn" onclick="selectEmergency('⚠️ OTHER EMERGENCY', this)">
+            <span style="font-size: 2rem;">⚠️</span> OTHER
+          </button>
+        </div>
+
+        <div class="confirm-box" id="confirm-box" style="display: none;">
+          <h3>Emergency Request Ready</h3>
+          <p id="summary-type">Type: None</p>
+          <p id="summary-node">Node: None</p>
+          <button class="send-btn" onclick="sendMeshAlert()">SEND REQUEST</button>
+        </div>
+      </div>
+
+      <!-- VISUAL MESH SIMULATION -->
+      <div class="mesh-sim-container">
+        <h3>Live LoRa Mesh Simulation Pipeline</h3>
+        <p style="color: var(--text-sub); font-size: 0.9rem;">Visualizing emergency signal hops across local offline hardware nodes</p>
+       
+        <div class="node-pipeline">
+          <div class="node-line"></div>
+          <div class="packet" id="packet"></div>
+         
+          <div class="node-step" id="step-08">NODE 08</div>
+          <div class="node-step" id="step-05">NODE 05</div>
+          <div class="node-step" id="step-02">NODE 02</div>
+          <div class="node-step" id="step-hq">RESCUE HQ</div>
+        </div>
+
+        <p id="mesh-status" style="font-weight: bold; color: var(--accent-cyan);">Status: Idle</p>
+      </div>
+    </section>
+
+    <!-- 2. RESCUE DASHBOARD VIEW -->
+    <section id="dashboard" class="view-section">
+      <div class="dashboard-header">
+        <h2>Rescue Command Centre</h2>
+        <span style="color: var(--accent-blue); font-weight: bold;">● System Operational (Offline Mesh Connected)</span>
+      </div>
+
+      <div class="alert-grid" id="alert-list">
+        <!-- Initial Dynamic Items Loaded via JS -->
+      </div>
+    </section>
+
+    <!-- 3. NODE MONITOR VIEW -->
+    <section id="nodes" class="view-section">
+      <h2 style="margin-bottom: 1.5rem;">Registered Mesh Network Nodes</h2>
+      <table class="node-table">
+        <thead>
+          <tr>
+            <th>Node ID</th>
+            <th>Registered Location</th>
+            <th>Connection Status</th>
+            <th>Battery Level</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>NODE 01</strong></td>
+            <td>Relief Camp A</td>
+            <td><span style="color: var(--accent-blue);">🟢 Online</span></td>
+            <td>95%</td>
+          </tr>
+          <tr>
+            <td><strong>NODE 02</strong></td>
+            <td>Community Shelter</td>
+            <td><span style="color: var(--accent-blue);">🟢 Online</span></td>
+            <td>88%</td>
+          </tr>
+          <tr>
+            <td><strong>NODE 05</strong></td>
+            <td>Medical Centre</td>
+            <td><span style="color: var(--accent-yellow);">🟡 Weak Signal</span></td>
+            <td>64%</td>
+          </tr>
+          <tr>
+            <td><strong>NODE 08</strong></td>
+            <td>Community Shelter, Area 3</td>
+            <td><span style="color: var(--accent-blue);">🟢 Online</span></td>
+            <td>91%</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    let selectedType = '';
+    let alerts = [
+      { id: 'NODE 02', type: '🆘 RESCUE REQUEST', location: 'Community Shelter', time: '10:30 PM', status: 'ACKNOWLEDGED' },
+      { id: 'NODE 05', type: '💧 FOOD & WATER', location: 'Medical Centre', time: '10:15 PM', status: 'DISPATCHED' }
+    ];
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+     
+      document.getElementById(viewId).classList.add('active');
+      event.target.classList.add('active');
+     
+      if(viewId === 'dashboard') renderDashboard();
+    }
+
+    function selectEmergency(type, btn) {
+      selectedType = type;
+      document.querySelectorAll('.sos-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+
+      const node = document.getElementById('user-node').value;
+      document.getElementById('summary-type').innerText = 'Type: ' + type;
+      document.getElementById('summary-node').innerText = 'Location: ' + node;
+      document.getElementById('confirm-box').style.display = 'block';
+    }
+
+    function sendMeshAlert() {
+      const nodeVal = document.getElementById('user-node').value;
+      const nodeId = nodeVal.split(' — ')[0];
+      const nodeLoc = nodeVal.split(' — ')[1];
+
+      // Visual Mesh Packet Movement Logic
+      const packet = document.getElementById('packet');
+      const statusText = document.getElementById('mesh-status');
+     
+      packet.style.display = 'block';
+      statusText.innerText = 'Relaying packet: Node 08 ➔ Node 05...';
+      document.getElementById('step-08').classList.add('active');
+
+      setTimeout(() => {
+        packet.style.left = '33%';
+        document.getElementById('step-05').classList.add('active');
+        statusText.innerText = 'Relaying packet: Node 05 ➔ Node 02...';
+      }, 1000);
+
+      setTimeout(() => {
+        packet.style.left = '66%';
+        document.getElementById('step-02').classList.add('active');
+        statusText.innerText = 'Relaying packet: Node 02 ➔ Rescue HQ...';
+      }, 2000);
+
+      setTimeout(() => {
+        packet.style.left = '90%';
+        document.getElementById('step-hq').classList.add('active');
+        statusText.innerText = 'SUCCESS: Emergency alert delivered to Rescue Centre!';
+       
+        // Add alert to HQ Dashboard
+        alerts.unshift({
+          id: nodeId,
+          type: selectedType,
+          location: nodeLoc,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          status: 'NEW'
+        });
+      }, 3000);
+    }
+
+    function renderDashboard() {
+      const container = document.getElementById('alert-list');
+      container.innerHTML = '';
+
+      alerts.forEach((alert, index) => {
+        const card = document.createElement('div');
+        card.className = 'alert-card';
+        card.innerHTML = `
+          <div class="alert-info">
+            <h4>${alert.id} — ${alert.type}</h4>
+            <p>📍 Location: ${alert.location} | Received: ${alert.time}</p>
+          </div>
+          <div>
+            <span class="status-badge status-${alert.status}">${alert.status}</span>
+            <select class="action-select" onchange="updateStatus(${index}, this.value)">
+              <option value="NEW" ${alert.status === 'NEW' ? 'selected' : ''}>NEW</option>
+              <option value="ACKNOWLEDGED" ${alert.status === 'ACKNOWLEDGED' ? 'selected' : ''}>ACKNOWLEDGED</option>
+              <option value="DISPATCHED" ${alert.status === 'DISPATCHED' ? 'selected' : ''}>DISPATCHED</option>
+              <option value="RESOLVED" ${alert.status === 'RESOLVED' ? 'selected' : ''}>RESOLVED</option>
+            </select>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateStatus(index, newStatus) {
+      alerts[index].status = newStatus;
+      renderDashboard();
+    }
+  </script>
+</body>
+</html>
